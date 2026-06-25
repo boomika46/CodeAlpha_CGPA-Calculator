@@ -1,0 +1,245 @@
+#include <iostream>
+#include <vector>
+#include <string>
+#include <iomanip>
+#include <fstream>
+#include <sstream>
+#include <limits>
+
+using namespace std;
+
+struct Course {
+    string name;
+    float gradePoints;
+    int creditHours;
+};
+
+class CGPACalculator {
+private:
+    vector<vector<Course>> semesters; // Store courses semester by semester
+    const string DATA_FILE = "cgpa_records.txt";
+
+    void clearBuffer() {
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+    }
+
+public:
+    CGPACalculator() {
+        loadDataFromFile();
+    }
+
+    // Feature 1: Local Data Persistence (File Handling)
+    void saveDataToFile() {
+        ofstream outFile(DATA_FILE);
+        if (!outFile) return;
+
+        for (size_t i = 0; i < semesters.size(); ++i) {
+            outFile << "[Semester " << (i + 1) << "]\n";
+            for (const auto& course : semesters[i]) {
+                outFile << course.name << "," << course.gradePoints << "," << course.creditHours << "\n";
+            }
+        }
+        outFile.close();
+    }
+
+    void loadDataFromFile() {
+        ifstream inFile(DATA_FILE);
+        if (!inFile) return;
+
+        string line;
+        int currentSem = -1;
+
+        while (getline(inFile, line)) {
+            if (line.empty()) continue;
+            if (line[0] == '[') {
+                semesters.push_back(vector<Course>());
+                currentSem++;
+            } else {
+                stringstream ss(line);
+                string name, pointsStr, creditsStr;
+                
+                getline(ss, name, ',');
+                getline(ss, pointsStr, ',');
+                getline(ss, creditsStr, ',');
+
+                if (!name.empty() && currentSem >= 0) {
+                    Course c{name, stof(pointsStr), stoi(creditsStr)};
+                    semesters[currentSem].push_back(c);
+                }
+            }
+        }
+        inFile.close();
+    }
+
+    void addSemesterData() {
+        int semId = semesters.size() + 1;
+        vector<Course> currentSemester;
+        int numCourses;
+
+        cout << "\n========== 📥 ADDING DATA FOR SEMESTER " << semId << " ==========" << endl;
+        cout << "Enter the number of courses: ";
+        while (!(cin >> numCourses) || numCourses <= 0) {
+            cout << "❌ Invalid input. Please enter a positive integer: ";
+            cin.clear();
+            clearBuffer();
+        }
+        clearBuffer();
+
+        for (int i = 0; i < numCourses; ++i) {
+            string name;
+            float points;
+            int credits;
+
+            cout << "\n🔹 Course " << (i + 1) << " Name: ";
+            getline(cin, name);
+
+            cout << "   Grade Points (e.g., 4.0 for A, 3.0 for B): ";
+            while (!(cin >> points) || points < 0.0 || points > 10.0) {
+                cout << "   ❌ Invalid scale (0.0 - 10.0). Try again: ";
+                cin.clear();
+                clearBuffer();
+            }
+
+            cout << "   Credit Hours: ";
+            while (!(cin >> credits) || credits <= 0) {
+                cout << "   ❌ Invalid credits. Try again: ";
+                cin.clear();
+                clearBuffer();
+            }
+            clearBuffer();
+
+            currentSemester.push_back({name, points, credits});
+        }
+
+        semesters.push_back(currentSemester);
+        saveDataToFile();
+        cout << "\n✨ Semester " << semId << " data saved successfully!" << endl;
+    }
+
+    // Feature 2: Detailed Performance Display
+    void displayCGPAReport() {
+        if (semesters.empty()) {
+            cout << "\n📭 No academic profiles found. Add semester data first!" << endl;
+            return;
+        }
+
+        float totalPoints = 0;
+        int totalCredits = 0;
+
+        cout << "\n============================================================" << endl;
+        cout << "                 🎓 DETAILED CGPA REPORT CARD               " << endl;
+        cout << "============================================================" << endl;
+
+        for (size_t i = 0; i < semesters.size(); ++i) {
+            float semPoints = 0;
+            int semCredits = 0;
+
+            cout << "\n▶️ SEMESTER " << (i + 1) << endl;
+            cout << "------------------------------------------------------------" << endl;
+            cout << left << setw(30) << "  Course Name" << " | " << setw(12) << "Grade Points" << " | " << "Credits" << endl;
+            cout << "------------------------------------------------------------" << endl;
+
+            for (const auto& course : semesters[i]) {
+                cout << "  " << left << setw(28) << course.name 
+                     << " | " << right << setw(12) << fixed << setprecision(2) << course.gradePoints 
+                     << " | " << setw(7) << course.creditHours << endl;
+
+                semPoints += (course.gradePoints * course.creditHours);
+                semCredits += course.creditHours;
+            }
+
+            float gpa = (semCredits > 0) ? (semPoints / semCredits) : 0;
+            cout << "------------------------------------------------------------" << endl;
+            cout << "  [SEMESTER GPA] ➔ " << fixed << setprecision(2) << gpa 
+                 << "        |  Total Semester Credits: " << semCredits << endl;
+
+            totalPoints += semPoints;
+            totalCredits += semCredits;
+        }
+
+        cout << "\n============================================================" << endl;
+        if (totalCredits > 0) {
+            float cgpa = totalPoints / totalCredits;
+            cout << " 🔥 CUMULATIVE ACADEMIC SUMMARY" << endl;
+            cout << "   • Total Accumulated Credits : " << totalCredits << endl;
+            cout << "   • Final Calculated CGPA     : " << fixed << setprecision(2) << cgpa << endl;
+        }
+        cout << "============================================================" << endl;
+    }
+
+    // Feature 3: Smart Target Predictor
+    void predictFutureGPA() {
+        if (semesters.empty()) {
+            cout << "\n⚠ Please add at least one semester to calculate target data." << endl;
+            return;
+        }
+
+        float currentPoints = 0;
+        int currentCredits = 0;
+        for (const auto& sem : semesters) {
+            for (const auto& c : sem) {
+                currentPoints += (c.gradePoints * c.creditHours);
+                currentCredits += c.creditHours;
+            }
+        }
+        float currentCGPA = currentPoints / currentCredits;
+
+        float targetCGPA;
+        int upcomingCredits;
+
+        cout << "\n🔮 ============= TARGET CGPA PREDICTOR =============" << endl;
+        cout << "Current CGPA: " << fixed << setprecision(2) << currentCGPA << " (Over " << currentCredits << " credits)\n";
+        cout << "Enter your desired Target CGPA: ";
+        cin >> targetCGPA;
+        cout << "Enter estimated credit weight for upcoming semester(s): ";
+        cin >> upcomingCredits;
+
+        int totalCredits = currentCredits + upcomingCredits;
+        float requiredTotalPoints = targetCGPA * totalCredits;
+        float requiredUpcomingPoints = requiredTotalPoints - currentPoints;
+        float requiredUpcomingGPA = requiredUpcomingPoints / upcomingCredits;
+
+        cout << "\n------------------------------------------------------------" << endl;
+        if (requiredUpcomingGPA > 10.0 || requiredUpcomingGPA < 0) {
+            cout << "❌ Mathematically Impossible! You cannot hit a target of " << targetCGPA 
+                 << " with the specified credit limits." << endl;
+        } else {
+            cout << "🎯 Action Plan to Reach Target:" << endl;
+            cout << "   To achieve a cumulative score of " << targetCGPA << " CGPA," << endl;
+            cout << "   you need a minimum GPA of [ " << fixed << setprecision(2) 
+                 << requiredUpcomingGPA << " ] in your upcoming " << upcomingCredits << " credits." << endl;
+        }
+        cout << "============================================================" << endl;
+    }
+};
+
+int main() {
+    CGPACalculator calculator;
+    int choice;
+
+    do {
+        cout << "\n📊 --- SYSTEM CGPA CALCULATOR ---" << endl;
+        cout << "1️⃣  Add Semester Data" << endl;
+        cout << "2️⃣  Calculate & Display Overall CGPA Report" << endl;
+        cout << "3️⃣  Predict Target CGPA Requirements" << endl;
+        cout << "4️⃣  Exit Program" << endl;
+        cout << "Enter your choice (1-4): ";
+        
+        if (!(cin >> choice)) {
+            cin.clear();
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
+            cout << "Invalid input. Please choose a valid option number." << endl;
+            continue;
+        }
+
+        switch (choice) {
+            case 1: calculator.addSemesterData(); break;
+            case 2: calculator.displayCGPAReport(); break;
+            case 3: calculator.predictFutureGPA(); break;
+            case 4: cout << "\nClosing CGPA Calculator. Your records have been safely updated! 💻✨\n"; break;
+            default: cout << "Invalid choice! Please select an option between 1 and 4." << endl;
+        }
+    } while (choice != 4);
+
+    return 0;
+}
